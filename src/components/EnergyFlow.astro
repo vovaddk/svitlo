@@ -1,0 +1,369 @@
+---
+import { dict, type Lang } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang).flow;
+---
+
+<figure
+  class="flow"
+  data-grid="on"
+  data-text-on={t.statusOn}
+  data-text-off={t.statusOff}
+  data-label-on={t.toggleOff}
+  data-label-off={t.toggleOn}
+  data-charging={t.charging}
+  data-discharging={t.discharging}
+  data-grid-off={t.gridOff}
+>
+  <figcaption class="visually-hidden">{t.title}</figcaption>
+
+  <div class="stage">
+    <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="wire wire--sun" d="M18 16 C 18 40, 50 30, 50 48"></path>
+      <path class="wire wire--grid" d="M82 16 C 82 40, 50 30, 50 48"></path>
+      <path class="wire wire--battery" d="M50 52 C 50 70, 18 62, 18 84"></path>
+      <path class="wire wire--home" d="M50 52 C 50 70, 82 62, 82 84"></path>
+    </svg>
+
+    <div class="node node--sun">
+      <span class="icon">
+        <Icon name="sun" />
+      </span>
+      <span class="name">{t.sun}</span>
+      <span class="value num">1.2 kW</span>
+    </div>
+
+    <div class="node node--grid">
+      <span class="icon">
+        <Icon name="grid" />
+      </span>
+      <span class="name">{t.grid}</span>
+      <span class="value" data-grid-label>
+        {t.gridOn}
+      </span>
+    </div>
+
+    <div class="node node--inverter">
+      <span class="icon">
+        <Icon name="inverter" />
+      </span>
+      <span class="name">{t.inverter}</span>
+      <span class="value num">6 kW</span>
+    </div>
+
+    <div class="node node--battery">
+      <span class="icon">
+        <Icon name="battery" />
+      </span>
+      <span class="name">{t.battery}</span>
+      <span class="value num">
+        <span data-soc>78</span>%
+      </span>
+      <span class="gauge" aria-hidden="true">
+        <span data-soc-bar></span>
+      </span>
+      <span class="sub" data-battery-mode>
+        {t.charging}
+      </span>
+    </div>
+
+    <div class="node node--home">
+      <span class="icon">
+        <Icon name="home" />
+      </span>
+      <span class="name">{t.home}</span>
+      <span class="value num">640 W</span>
+      <span class="sub sub--load">{t.load}</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn toggle" type="button" aria-pressed="false" data-toggle>
+      <Icon name="bolt" size={18} />
+      <span data-toggle-label>{t.toggleOff}</span>
+    </button>
+    <p class="status" role="status" data-status>
+      {t.statusOn}
+    </p>
+  </div>
+</figure>
+
+<style>
+  .flow {
+    --wire: rgb(255 255 255 / 0.12);
+    position: relative;
+    padding: clamp(1rem, 0.5rem + 2vw, 1.75rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(circle at 50% 50%, rgb(255 182 39 / 0.1), transparent 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent), var(--ink-850);
+    box-shadow:
+      0 40px 120px rgb(0 0 0 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  .stage {
+    position: relative;
+    aspect-ratio: 1 / 0.92;
+  }
+
+  .wires {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .wire {
+    fill: none;
+    stroke: var(--wire);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-dasharray: 2 10;
+    transition: stroke 0.4s;
+  }
+
+  .wire--sun,
+  .wire--home {
+    stroke: var(--lamp);
+  }
+
+  .flow[data-grid='on'] .wire--grid,
+  .flow[data-grid='on'] .wire--battery {
+    stroke: var(--volt);
+  }
+
+  .flow[data-grid='off'] .wire--battery {
+    stroke: var(--lamp);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wire {
+      animation: flow 1.1s linear infinite;
+    }
+    /* Battery discharges: energy now flows up into the inverter. */
+    .flow[data-grid='off'] .wire--battery {
+      animation-direction: reverse;
+    }
+    .flow[data-grid='off'] .wire--grid {
+      animation: none;
+    }
+    .flow[data-grid='off'] .node--home .icon {
+      animation: pulse 1.6s ease-in-out 2;
+    }
+  }
+
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+
+  @keyframes pulse {
+    50% {
+      box-shadow: 0 0 0 10px rgb(255 182 39 / 0.15);
+    }
+  }
+
+  .node {
+    position: absolute;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    min-inline-size: 8.5rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: rgb(12 17 24 / 0.92);
+    text-align: center;
+    transition:
+      opacity 0.4s,
+      border-color 0.4s;
+  }
+
+  .node--sun {
+    left: 18%;
+    top: 14%;
+  }
+  .node--grid {
+    left: 82%;
+    top: 14%;
+  }
+  .node--inverter {
+    left: 50%;
+    top: 50%;
+    border-color: rgb(255 182 39 / 0.5);
+    box-shadow: var(--glow-lamp);
+  }
+  .node--battery {
+    left: 18%;
+    top: 84%;
+  }
+  .node--home {
+    left: 82%;
+    top: 84%;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: 50%;
+    background: rgb(255 182 39 / 0.12);
+    color: var(--lamp);
+  }
+
+  .node--grid .icon,
+  .node--battery .icon {
+    background: rgb(94 242 198 / 0.1);
+    color: var(--volt);
+  }
+
+  .name {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .sub--load {
+    color: var(--text-dim);
+  }
+
+  .sub {
+    font-size: 0.75rem;
+    color: var(--volt);
+  }
+
+  .gauge {
+    inline-size: 100%;
+    block-size: 6px;
+    border-radius: 999px;
+    background: var(--ink-600);
+    overflow: hidden;
+  }
+
+  .gauge span {
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--soc, 78) * 1%);
+    background: linear-gradient(90deg, var(--volt-deep), var(--volt));
+    transition: inline-size 0.4s linear;
+  }
+
+  .flow[data-grid='off'] .node--grid {
+    opacity: 0.45;
+    border-style: dashed;
+  }
+  .flow[data-grid='off'] .node--grid .value {
+    color: var(--danger);
+  }
+  .flow[data-grid='off'] [data-battery-mode] {
+    color: var(--lamp);
+  }
+  .flow[data-grid='off'] .gauge span {
+    background: linear-gradient(90deg, var(--lamp-deep), var(--lamp));
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-block-start: 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .toggle[aria-pressed='true'] {
+    background: rgb(255 122 107 / 0.12);
+    border-color: rgb(255 122 107 / 0.5);
+  }
+
+  .status {
+    flex: 1 1 14rem;
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 520px) {
+    .stage {
+      aspect-ratio: 1 / 1.3;
+    }
+    .node {
+      min-inline-size: 6.6rem;
+      padding: 0.6rem 0.5rem;
+    }
+    .icon {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+    .value {
+      font-size: 0.8rem;
+    }
+  }
+</style>
+
+<script>
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = 'true';
+
+    const toggle = root.querySelector<HTMLButtonElement>('[data-toggle]')!;
+    const label = root.querySelector<HTMLElement>('[data-toggle-label]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const soc = root.querySelector<HTMLElement>('[data-soc]')!;
+    const bar = root.querySelector<HTMLElement>('[data-soc-bar]')!;
+    const mode = root.querySelector<HTMLElement>('[data-battery-mode]')!;
+    const gridLabel = root.querySelector<HTMLElement>('[data-grid-label]')!;
+    const gridOnText = gridLabel.textContent ?? '';
+    const gridOffText = root.dataset.gridOff ?? '';
+
+    let level = 78;
+    let gridOn = true;
+
+    const render = () => {
+      soc.textContent = String(Math.round(level));
+      bar.parentElement!.style.setProperty('--soc', level.toFixed(1));
+    };
+
+    toggle.addEventListener('click', () => {
+      gridOn = !gridOn;
+      root.dataset.grid = gridOn ? 'on' : 'off';
+      toggle.setAttribute('aria-pressed', String(!gridOn));
+      label.textContent = (gridOn ? root.dataset.labelOn : root.dataset.labelOff) ?? '';
+      status.textContent = (gridOn ? root.dataset.textOn : root.dataset.textOff) ?? '';
+      mode.textContent = (gridOn ? root.dataset.charging : root.dataset.discharging) ?? '';
+      gridLabel.textContent = gridOn ? gridOnText : gridOffText;
+    });
+
+    // Charge towards 100% with the grid, drain slowly without it. Paused when off-screen.
+    let visible = false;
+    new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? false;
+    }).observe(root);
+
+    setInterval(() => {
+      if (!visible || document.hidden) return;
+      level = gridOn ? Math.min(100, level + 0.4) : Math.max(5, level - 0.25);
+      render();
+    }, 500);
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>('.flow').forEach(init);
+</script>

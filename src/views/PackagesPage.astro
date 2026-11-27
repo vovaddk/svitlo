@@ -1,0 +1,240 @@
+---
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import PackageCards from '../components/PackageCards.astro';
+import { dict, formatNumber, formatUah, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+import { PACKAGE_VIEWS } from '../lib/packages';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const c = t.compare;
+const u = t.units;
+
+type Cell = string | boolean;
+const rows: { label: string; cells: Cell[] }[] = [
+  { label: c.rows.inverter, cells: PACKAGE_VIEWS.map((p) => `${p.inverterKW} ${u.kw}`) },
+  {
+    label: c.rows.battery,
+    cells: PACKAGE_VIEWS.map((p) => `${formatNumber(lang, p.batteryKWh, 2)} ${u.kwh}`),
+  },
+  { label: c.rows.modules, cells: PACKAGE_VIEWS.map((p) => `${p.modules} ${u.pcs}`) },
+  {
+    label: c.rows.solar,
+    cells: PACKAGE_VIEWS.map((p) => (p.panels ? `${p.panels} ${u.pcs}` : false)),
+  },
+  { label: c.rows.surge, cells: PACKAGE_VIEWS.map((p) => `${p.surgeKW} ${u.kw}`) },
+  { label: c.rows.ups, cells: PACKAGE_VIEWS.map(() => true) },
+  { label: c.rows.app, cells: PACKAGE_VIEWS.map(() => true) },
+  { label: c.rows.warranty, cells: PACKAGE_VIEWS.map(() => `10 ${c.years}`) },
+  {
+    label: c.rows.install,
+    cells: PACKAGE_VIEWS.map((p) => (p.installDays === 1 ? c.oneDay : c.twoDays)),
+  },
+  {
+    label: c.rows.price,
+    cells: PACKAGE_VIEWS.map(
+      (p) => `${formatUah(lang, p.price.low)} – ${formatUah(lang, p.price.high)}`,
+    ),
+  },
+];
+---
+
+<Base
+  lang={lang}
+  page="packages"
+  title={t.meta.packagesTitle}
+  description={t.meta.packagesDescription}
+>
+  <section class="section intro" aria-labelledby="packages-title">
+    <div class="container">
+      <header class="section-head">
+        <span class="eyebrow">{t.packages.eyebrow}</span>
+        <h1 id="packages-title">{t.packages.title}</h1>
+        <p>{t.packages.lead}</p>
+      </header>
+      <PackageCards lang={lang} headingLevel="h2" />
+    </div>
+  </section>
+
+  <section class="section compare" aria-labelledby="compare-title">
+    <div class="container">
+      <h2 id="compare-title">{c.title}</h2>
+      <div class="table-wrap" role="region" aria-labelledby="compare-title" tabindex="0">
+        <table>
+          <caption class="visually-hidden">{c.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{c.feature}</th>
+              {PACKAGE_VIEWS.map((p) => (
+                <th scope="col" class:list={{ popular: p.popular }}>
+                  {t.packages.tiers[p.id].name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                {row.cells.map((cell, i) => (
+                  <td class:list={['num', { popular: PACKAGE_VIEWS[i]?.popular }]}>
+                    {cell === true ? (
+                      <span class="yes">
+                        <Icon name="check" size={18} label={c.yes} />
+                      </span>
+                    ) : cell === false ? (
+                      <span class="no">
+                        <Icon name="minus" size={18} label={c.no} />
+                      </span>
+                    ) : (
+                      cell
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lists">
+        <div class="card list reveal">
+          <h3>{c.included}</h3>
+          <ul role="list">
+            {c.includedItems.map((item) => (
+              <li>
+                <Icon name="check" size={18} />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="card list reveal">
+          <h3>{c.warrantyTitle}</h3>
+          <ul role="list">
+            {c.warrantyItems.map((item) => (
+              <li>
+                <Icon name="shield" size={18} />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} />
+</Base>
+
+<style>
+  .intro {
+    padding-block-start: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+  }
+
+  .compare {
+    padding-block-start: 0;
+  }
+
+  .compare h2 {
+    font-size: var(--step-3);
+    margin-block-end: 2rem;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: var(--ink-850);
+  }
+
+  table {
+    inline-size: 100%;
+    min-inline-size: 640px;
+  }
+
+  th,
+  td {
+    padding: 1rem 1.25rem;
+    border-block-end: 1px solid var(--line);
+    text-align: start;
+  }
+
+  tbody tr:last-child > * {
+    border-block-end: 0;
+  }
+
+  thead th {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+  }
+
+  tbody th {
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  td {
+    font-weight: 600;
+  }
+
+  .popular {
+    background: rgb(255 182 39 / 0.06);
+  }
+
+  thead .popular {
+    color: var(--lamp);
+  }
+
+  .yes {
+    color: var(--volt);
+  }
+
+  .no {
+    color: var(--text-dim);
+  }
+
+  .lists {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-block-start: 1.5rem;
+  }
+
+  .list {
+    padding: 2rem;
+  }
+
+  .list h3 {
+    margin-block-end: 1.25rem;
+  }
+
+  .list ul {
+    display: grid;
+    gap: 0.8rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .list li {
+    display: flex;
+    gap: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .list li :global(svg) {
+    flex: none;
+    margin-block-start: 0.2rem;
+    color: var(--lamp);
+  }
+
+  @media (max-width: 860px) {
+    .lists {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

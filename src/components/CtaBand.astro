@@ -1,0 +1,70 @@
+---
+import { dict, href, type Lang } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+---
+
+<section class="section" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="band reveal">
+      <div class="copy">
+        <h2 id="cta-title">{t.ctaBand.title}</h2>
+        <p>{t.ctaBand.text}</p>
+      </div>
+      <div class="buttons">
+        <a class="btn btn--primary" href={href(lang, 'contact')}>
+          {t.ctaBand.button}
+          <Icon name="arrow" size={18} />
+        </a>
+        <a class="btn btn--ghost" href={href(lang, 'calculator')}>
+          {t.nav.calculator}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .band {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.4fr auto;
+    align-items: center;
+    gap: 2rem;
+    padding: clamp(2rem, 1.2rem + 4vw, 4.5rem);
+    border: 1px solid rgb(255 182 39 / 0.35);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(60% 120% at 100% 0%, rgb(255 182 39 / 0.25), transparent 60%),
+      radial-gradient(50% 100% at 0% 100%, rgb(94 242 198 / 0.12), transparent 60%), var(--ink-850);
+    overflow: hidden;
+  }
+
+  h2 {
+    font-size: var(--step-3);
+  }
+
+  p {
+    margin-block-start: 1rem;
+    color: var(--text-muted);
+    font-size: var(--step-1);
+    max-width: 36rem;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 860px) {
+    .band {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

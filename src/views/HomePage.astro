@@ -1,0 +1,442 @@
+---
+import CtaBand from '../components/CtaBand.astro';
+import EnergyFlow from '../components/EnergyFlow.astro';
+import Icon from '../components/Icon.astro';
+import PackageCards from '../components/PackageCards.astro';
+import Teaser from '../components/Teaser.astro';
+import { dict, formatNumber, href, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'LocalBusiness',
+      name: 'Svitlo',
+      description: t.meta.homeDescription,
+      url: new URL(href(lang, 'home'), Astro.site).href,
+      areaServed: 'UA',
+      openingHours: 'Mo-Sa 09:00-20:00',
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: t.faq.items.map((i) => ({
+        '@type': 'Question',
+        name: i.q,
+        acceptedAnswer: { '@type': 'Answer', text: i.a },
+      })),
+    },
+  ],
+};
+---
+
+<Base
+  lang={lang}
+  page="home"
+  title={t.meta.homeTitle}
+  description={t.meta.homeDescription}
+  jsonLd={jsonLd}
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">{t.hero.eyebrow}</span>
+        <h1 id="hero-title">
+          <span>{t.hero.titleA}</span>
+          <span class="glow">{t.hero.titleB}</span>
+        </h1>
+        <p class="lead">{t.hero.lead}</p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href={href(lang, 'calculator')}>
+            <Icon name="bolt" size={18} />
+            {t.hero.primary}
+          </a>
+          <a class="btn btn--ghost" href={href(lang, 'packages')}>
+            {t.hero.secondary}
+          </a>
+        </div>
+        <ul class="stats" role="list">
+          {t.hero.stats.map((s) => (
+            <li>
+              <strong class="num">{s.value}</strong>
+              <span>{s.label}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <EnergyFlow lang={lang} />
+    </div>
+  </section>
+
+  <section class="section steps" aria-labelledby="steps-title">
+    <div class="container">
+      <header class="section-head">
+        <span class="eyebrow">{t.steps.eyebrow}</span>
+        <h2 id="steps-title">{t.steps.title}</h2>
+      </header>
+      <ol class="step-list" role="list">
+        {t.steps.items.map((s, i) => (
+          <li class="card step reveal">
+            <span class="step-no num" aria-hidden="true">
+              0{i + 1}
+            </span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <Teaser lang={lang} />
+
+  <section class="section" aria-labelledby="packages-title">
+    <div class="container">
+      <header class="section-head">
+        <span class="eyebrow">{t.packages.eyebrow}</span>
+        <h2 id="packages-title">{t.packages.title}</h2>
+        <p>{t.packages.lead}</p>
+      </header>
+      <PackageCards lang={lang} />
+      <a class="more" href={href(lang, 'packages')}>
+        {t.packages.compare}
+        <Icon name="arrow" size={18} />
+      </a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="cases-title">
+    <div class="container">
+      <header class="section-head">
+        <span class="eyebrow">{t.cases.eyebrow}</span>
+        <h2 id="cases-title">{t.cases.title}</h2>
+        <p>{t.cases.note}</p>
+      </header>
+      <ul class="cases" role="list">
+        {t.cases.items.map((c) => (
+          <li class="card case reveal">
+            <div
+              class="meter"
+              style={`--fill: ${Math.min(100, (c.hours / 24) * 100)}%`}
+              aria-hidden="true"
+            >
+              <span />
+            </div>
+            <p class="place">
+              <Icon name="pin" size={16} />
+              {c.place}
+            </p>
+            <h3>{c.title}</h3>
+            <p class="system num">{c.system}</p>
+            <dl>
+              <div>
+                <dt>{t.cases.autonomy}</dt>
+                <dd class="num">
+                  {c.hours} {t.units.h}
+                </dd>
+              </div>
+              <div>
+                <dt>{t.cases.saving}</dt>
+                <dd class="num">
+                  {formatNumber(lang, c.saving)} {t.units.uah}
+                </dd>
+              </div>
+            </dl>
+            <blockquote>
+              <p>“{c.quote}”</p>
+            </blockquote>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq-title">
+    <div class="container faq-grid">
+      <header class="section-head">
+        <span class="eyebrow">{t.faq.eyebrow}</span>
+        <h2 id="faq-title">{t.faq.title}</h2>
+      </header>
+      <div class="faq">
+        {t.faq.items.map((item, i) => (
+          <details name="faq" open={i === 0}>
+            <summary>
+              <span>{item.q}</span>
+              <Icon name="plus" size={20} />
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} />
+</Base>
+
+<style>
+  .hero {
+    position: relative;
+    padding-block: clamp(3rem, 2rem + 5vw, 6.5rem) var(--space-section);
+    overflow: clip;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(70% 70% at 70% 30%, #000, transparent 75%);
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: clamp(2.5rem, 1rem + 4vw, 5rem);
+    align-items: center;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  h1 span {
+    display: block;
+  }
+
+  .glow {
+    color: var(--lamp);
+    text-shadow: 0 0 36px rgb(255 182 39 / 0.35);
+  }
+
+  .lead {
+    font-size: var(--step-1);
+    color: var(--text-muted);
+    max-width: 34rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2.5rem;
+    list-style: none;
+    padding: 1.5rem 0 0;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .stats li {
+    display: grid;
+  }
+
+  .stats strong {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    color: var(--text);
+  }
+
+  .stats span {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .step-list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+    counter-reset: step;
+  }
+
+  .step {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    padding: 1.75rem;
+  }
+
+  .step-no {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(255 182 39 / 0.7);
+  }
+
+  .step p {
+    color: var(--text-muted);
+  }
+
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-start: 2rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .case {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    padding: 1.75rem;
+    overflow: hidden;
+  }
+
+  .meter {
+    block-size: 8px;
+    border-radius: 999px;
+    background: var(--ink-600);
+    overflow: hidden;
+    margin-block-end: 0.5rem;
+  }
+
+  .meter span {
+    display: block;
+    block-size: 100%;
+    inline-size: var(--fill);
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--volt-deep), var(--volt));
+    box-shadow: var(--glow-volt);
+  }
+
+  .place {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+
+  .system {
+    color: var(--lamp-soft);
+    font-weight: 600;
+  }
+
+  .case dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    padding-block: 1rem;
+    border-block: 1px solid var(--line);
+  }
+
+  .case dt {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .case dd {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 600;
+  }
+
+  blockquote {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .faq-grid {
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 2rem 4rem;
+    align-items: start;
+  }
+
+  .faq {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  details {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--ink-850);
+    transition: border-color 0.2s;
+  }
+
+  details[open] {
+    border-color: rgb(255 182 39 / 0.35);
+  }
+
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.15rem 1.4rem;
+    font-weight: 600;
+    font-size: var(--step-1);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary :global(svg) {
+    flex: none;
+    color: var(--lamp);
+    transition: rotate 0.3s var(--ease-out);
+  }
+
+  details[open] summary :global(svg) {
+    rotate: 45deg;
+  }
+
+  details p {
+    padding: 0 1.4rem 1.3rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 1080px) {
+    .step-list {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 960px) {
+    .hero-grid,
+    .faq-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cases {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .step-list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

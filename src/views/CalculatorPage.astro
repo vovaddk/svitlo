@@ -1,0 +1,768 @@
+---
+import Icon from '../components/Icon.astro';
+import { dict, formatNumber, formatUah, href, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+import { APPLIANCES, GROUP_ORDER, PRESETS } from '../lib/appliances';
+import { size, type SizingInput } from '../lib/sizing';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const c = t.calc;
+const u = t.units;
+
+const start = PRESETS[0]!;
+const initial: SizingInput = {
+  quantities: start.quantities,
+  outageHours: start.outageHours,
+  outagesPerDay: start.outagesPerDay,
+  solar: false,
+  season: 'winter',
+};
+// Server-rendered first result, so the page is meaningful before (or without) JavaScript.
+const r = size(initial);
+
+const groups = GROUP_ORDER.map((group) => ({
+  group,
+  items: APPLIANCES.filter((a) => a.group === group),
+}));
+
+/** Strings the client script needs, passed once as JSON. */
+const clientStrings = {
+  lang,
+  units: u,
+  names: t.appliances.names,
+  tiers: Object.fromEntries(Object.entries(t.packages.tiers).map(([k, v]) => [k, v.name])),
+  warnings: c.warnings,
+  module: c.module,
+  modules: c.modules,
+  panels: c.panels,
+  noSolar: c.noSolar,
+  window: c.window,
+  generatorText: c.generatorText,
+  copied: c.copied,
+  copyFailed: c.copyFailed,
+  inverterLabel: c.inverter,
+  batteryLabel: c.battery,
+  autonomyLabel: c.autonomy,
+  share: c.share,
+  contact: href(lang, 'contact'),
+};
+---
+
+<Base lang={lang} page="calculator" title={t.meta.calcTitle} description={t.meta.calcDescription}>
+  <section class="intro">
+    <div class="container">
+      <span class="eyebrow">{c.eyebrow}</span>
+      <h1>{c.title}</h1>
+      <p class="lead">{c.lead}</p>
+    </div>
+  </section>
+
+  <div class="container calc" data-calculator data-strings={JSON.stringify(clientStrings)}>
+    <form class="inputs" aria-label={c.title} data-form>
+      <section class="card block" aria-labelledby="presets-title">
+        <h2 id="presets-title">{c.presets}</h2>
+        <p class="hint">{c.presetsHint}</p>
+        <div class="preset-row">
+          {PRESETS.map((p) => (
+            <button class="btn btn--small" type="button" data-preset={p.id}>
+              {t.presets[p.id]}
+            </button>
+          ))}
+          <button class="btn btn--small btn--ghost" type="button" data-clear>
+            <Icon name="x" size={16} />
+            {c.clear}
+          </button>
+        </div>
+      </section>
+
+      <section class="card block" aria-labelledby="schedule-title">
+        <h2 id="schedule-title">{c.schedule}</h2>
+        <div class="slider">
+          <label for="hours">{c.hours}</label>
+          <output for="hours" class="num" data-out="hours">
+            {initial.outageHours} {u.h}
+          </output>
+          <input
+            id="hours"
+            name="hours"
+            type="range"
+            min="1"
+            max="24"
+            step="1"
+            value={initial.outageHours}
+          />
+        </div>
+        <fieldset class="segmented">
+          <legend>{c.perDay}</legend>
+          {[1, 2, 3, 4].map((n) => (
+            <label>
+              <input type="radio" name="perDay" value={n} checked={n === initial.outagesPerDay} />
+              {n}
+            </label>
+          ))}
+        </fieldset>
+        <div class="solar">
+          <label class="switch">
+            <input type="checkbox" name="solar" role="switch" data-solar />
+            {c.solar}
+          </label>
+          <fieldset class="segmented" data-season disabled>
+            <legend class="visually-hidden">{c.season}</legend>
+            <label>
+              <input type="radio" name="season" value="winter" checked />
+              {c.winter}
+            </label>
+            <label>
+              <input type="radio" name="season" value="year" />
+              {c.year}
+            </label>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="card block" aria-labelledby="appliances-title">
+        <h2 id="appliances-title">{c.appliances}</h2>
+        {groups.map(({ group, items }) => (
+          <fieldset class="group">
+            <legend>{t.appliances.groups[group]}</legend>
+            <ul role="list">
+              {items.map((a) => {
+                const qty = initial.quantities[a.id] ?? 0;
+                const name = t.appliances.names[a.id];
+                return (
+                  <li class:list={['row', { 'row--on': qty > 0 }]}>
+                    <label for={`q-${a.id}`}>
+                      <span class="row-name">{name}</span>
+                      <span class="row-watts num">
+                        {a.watts} {u.w}
+                      </span>
+                    </label>
+                    <div class="stepper">
+                      <button
+                        type="button"
+                        data-step="-1"
+                        data-for={a.id}
+                        aria-label={`${c.decrease}: ${name}`}
+                      >
+                        <Icon name="minus" size={16} />
+                      </button>
+                      <input
+                        id={`q-${a.id}`}
+                        name={a.id}
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        max="20"
+                        step="1"
+                        value={qty}
+                        data-qty
+                      />
+                      <button
+                        type="button"
+                        data-step="1"
+                        data-for={a.id}
+                        aria-label={`${c.increase}: ${name}`}
+                      >
+                        <Icon name="plus" size={16} />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        ))}
+      </section>
+    </form>
+
+    <aside class="results" aria-labelledby="result-title">
+      <div class="card panel" data-panel>
+        <p class="visually-hidden" role="status" data-announce></p>
+        <h2 id="result-title">{c.result}</h2>
+
+        <p class="empty" data-empty hidden>
+          {c.empty}
+        </p>
+
+        <div data-filled>
+          <div class="big" role="group" aria-label={c.result}>
+            <div class="metric">
+              <span class="metric-label">{c.inverter}</span>
+              <strong class="num" data-r="inverter">
+                {r.inverterKW} {u.kw}
+              </strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">{c.battery}</span>
+              <strong class="num" data-r="battery">
+                {formatNumber(lang, r.batteryKWh, 2)} {u.kwh}
+              </strong>
+              <span class="metric-sub num" data-r="modules">
+                {r.modules} {c.module}
+              </span>
+            </div>
+            <div class="metric metric--volt">
+              <span class="metric-label">{c.autonomy}</span>
+              <strong class="num" data-r="autonomy">
+                {formatNumber(lang, r.autonomyHours, 1)} {u.h}
+              </strong>
+              <span class="metric-sub num" data-r="panels">
+                {c.noSolar}
+              </span>
+            </div>
+          </div>
+
+          <dl class="details">
+            <div>
+              <dt>{c.running}</dt>
+              <dd class="num" data-r="running">
+                {formatNumber(lang, r.runningW)} {u.w}
+              </dd>
+            </div>
+            <div>
+              <dt>{c.peak}</dt>
+              <dd class="num" data-r="peak">
+                {formatNumber(lang, r.peakW)} {u.w}
+              </dd>
+            </div>
+            <div>
+              <dt>{c.energy}</dt>
+              <dd class="num" data-r="energy">
+                {formatNumber(lang, r.outageWh)} {u.wh}
+              </dd>
+            </div>
+            <div>
+              <dt>{c.recharge}</dt>
+              <dd class="num" data-r="recharge">
+                {formatNumber(lang, r.rechargeHours, 1)} {u.h} /{' '}
+                {formatNumber(lang, r.gridWindowHours, 1)}
+                {u.h}
+                {c.window}
+              </dd>
+            </div>
+          </dl>
+
+          <ul class="warnings" role="list" data-warnings></ul>
+
+          <div class="breakdown">
+            <h3>{c.breakdown}</h3>
+            <ol role="list" data-breakdown>
+              {r.lines.map((l) => (
+                <li style={`--share: ${(l.energyWh / r.outageWh) * 100}%`}>
+                  <span class="bar-label">{t.appliances.names[l.id]}</span>
+                  <span class="bar-value num">
+                    {formatNumber(lang, l.energyWh)} {u.wh}
+                  </span>
+                  <span class="bar" aria-hidden="true" />
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div class="price">
+            <h3>{c.price}</h3>
+            <p class="price-range num" data-r="price">
+              {formatUah(lang, r.price.low)} – {formatUah(lang, r.price.high)}
+            </p>
+            <dl class="price-split">
+              <div>
+                <dt>{c.equipment}</dt>
+                <dd class="num" data-r="equipment">
+                  {formatUah(lang, r.price.equipment)}
+                </dd>
+              </div>
+              <div>
+                <dt>{c.install}</dt>
+                <dd class="num" data-r="install">
+                  {formatUah(lang, r.price.install)}
+                </dd>
+              </div>
+              <div>
+                <dt>{c.tier}</dt>
+                <dd data-r="tier">{t.packages.tiers[r.tier].name}</dd>
+              </div>
+            </dl>
+            <p class="hint">{c.priceNote}</p>
+          </div>
+
+          <p class="generator">
+            <Icon name="warn" size={18} />
+            <span>
+              <strong>{c.generator}:</strong>
+              <span class="num" data-r="fuel">
+                {r.generator.litresPerMonth} {u.l} {c.generatorText}{' '}
+                {formatUah(lang, r.generator.uahPerMonth)}
+              </span>
+            </span>
+          </p>
+
+          <div class="actions no-print">
+            <a class="btn btn--primary" href={href(lang, 'contact')} data-send>
+              {c.send}
+              <Icon name="arrow" size={18} />
+            </a>
+            <button class="btn btn--small" type="button" data-share>
+              <Icon name="link" size={16} />
+              <span data-share-label>{c.share}</span>
+            </button>
+            <button class="btn btn--small btn--ghost" type="button" data-print>
+              <Icon name="print" size={16} />
+              {c.print}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <details class="card how">
+        <summary>{c.howTitle}</summary>
+        <ol>
+          {c.how.map((line) => (
+            <li>{line}</li>
+          ))}
+        </ol>
+      </details>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .intro {
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem) 2rem;
+  }
+
+  .intro .container {
+    display: grid;
+    gap: 1rem;
+    max-width: min(100% - 2 * var(--gutter), var(--container));
+  }
+
+  .lead {
+    color: var(--text-muted);
+    font-size: var(--step-1);
+    max-width: 44rem;
+  }
+
+  .calc {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+    padding-block-end: var(--space-section);
+  }
+
+  .inputs {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .block {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 1rem + 1vw, 2rem);
+  }
+
+  .block h2,
+  .panel h2 {
+    font-size: var(--step-1);
+  }
+
+  .hint {
+    margin-block-start: -0.75rem;
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .preset-row [aria-pressed='true'] {
+    border-color: var(--lamp);
+    color: var(--lamp-soft);
+  }
+
+  .slider {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  .slider label {
+    font-weight: 600;
+  }
+
+  .slider output {
+    font-family: var(--font-display);
+    color: var(--lamp);
+  }
+
+  .slider input {
+    grid-column: 1 / -1;
+  }
+
+  .solar {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .segmented:disabled {
+    opacity: 0.4;
+  }
+
+  .segmented:disabled label {
+    cursor: not-allowed;
+  }
+
+  .group {
+    border: 0;
+    padding: 0;
+    min-inline-size: 0;
+  }
+
+  .group legend {
+    margin-block-end: 0.5rem;
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .group ul {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    background: var(--ink-900);
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+
+  .row--on {
+    border-color: rgb(255 182 39 / 0.4);
+    background: rgb(255 182 39 / 0.06);
+  }
+
+  .row label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .row-watts {
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    flex: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .stepper button {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  .stepper button:hover {
+    background: var(--ink-700);
+    color: var(--text);
+  }
+
+  .stepper input {
+    inline-size: 2.6rem;
+    block-size: 40px;
+    border: 0;
+    background: transparent;
+    text-align: center;
+    font-weight: 700;
+    font-size: max(1rem, 1em);
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .stepper input::-webkit-inner-spin-button,
+  .stepper input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .results {
+    position: sticky;
+    inset-block-start: calc(var(--header-h) + 1rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .panel {
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(1.25rem, 1rem + 1vw, 2rem);
+    border-color: rgb(255 182 39 / 0.3);
+    background:
+      radial-gradient(90% 50% at 100% 0%, rgb(255 182 39 / 0.12), transparent 70%), var(--ink-850);
+  }
+
+  [data-filled] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .big {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+
+  .metric {
+    display: grid;
+    align-content: start;
+    gap: 0.2rem;
+    padding: 1rem;
+    border-radius: var(--radius-m);
+    background: var(--ink-900);
+    border: 1px solid var(--line);
+  }
+
+  .metric-label {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .metric strong {
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--lamp);
+  }
+
+  .metric--volt strong {
+    color: var(--volt);
+  }
+
+  .metric-sub {
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+
+  .details,
+  .price-split {
+    display: grid;
+    gap: 0;
+  }
+
+  .details div,
+  .price-split div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.6rem;
+    border-block-end: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--text-muted);
+  }
+
+  dd {
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .warnings {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .warnings:empty {
+    display: none;
+  }
+
+  .warnings :global(li) {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-s);
+    border: 1px solid rgb(255 122 107 / 0.35);
+    background: rgb(255 122 107 / 0.08);
+    font-size: var(--step--1);
+  }
+
+  .warnings :global(li)::before {
+    content: '!';
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+    border-radius: 50%;
+    background: var(--danger);
+    color: var(--ink-900);
+    font-weight: 800;
+    font-size: 0.8rem;
+  }
+
+  .breakdown h3,
+  .price h3 {
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-block-end: 0.75rem;
+  }
+
+  .breakdown ol {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .breakdown :global(li) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 1rem;
+    font-size: var(--step--1);
+  }
+
+  .breakdown :global(.bar) {
+    grid-column: 1 / -1;
+    block-size: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--lamp) var(--share), var(--ink-600) var(--share));
+  }
+
+  .breakdown :global(.bar-value) {
+    color: var(--text-muted);
+  }
+
+  .price-range {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+  }
+
+  .price .hint {
+    margin-block-start: 0.6rem;
+  }
+
+  .generator {
+    display: flex;
+    gap: 0.6rem;
+    padding: 1rem;
+    border-radius: var(--radius-s);
+    background: var(--ink-900);
+    color: var(--text-muted);
+    font-size: var(--step--1);
+  }
+
+  .generator :global(svg) {
+    flex: none;
+    color: var(--lamp);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .actions .btn--primary {
+    flex: 1 1 100%;
+  }
+
+  .how {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .how summary {
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .how ol {
+    display: grid;
+    gap: 0.6rem;
+    margin-block-start: 1rem;
+    padding-inline-start: 1.2rem;
+    color: var(--text-muted);
+    font-size: var(--step--1);
+  }
+
+  @media (max-width: 1020px) {
+    .calc {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .results {
+      position: static;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .big {
+      grid-template-columns: 1fr 1fr;
+    }
+    .metric--volt {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media print {
+    .inputs,
+    .how {
+      display: none;
+    }
+    .calc {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { mountCalculator } from '../scripts/calculator';
+
+  document.querySelectorAll<HTMLElement>('[data-calculator]').forEach(mountCalculator);
+</script>

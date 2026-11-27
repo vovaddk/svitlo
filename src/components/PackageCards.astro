@@ -1,0 +1,163 @@
+---
+import { dict, formatNumber, formatUah, href, type Lang } from '../i18n';
+import { PACKAGE_VIEWS } from '../lib/packages';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Lang;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { lang, headingLevel = 'h3' } = Astro.props;
+const t = dict(lang);
+const u = t.units;
+const Heading = headingLevel;
+---
+
+<ul class="packages" role="list">
+  {PACKAGE_VIEWS.map((p) => (
+    <li class:list={['card', 'pkg', 'reveal', { 'pkg--popular': p.popular }]}>
+      {p.popular && <span class="badge">{t.packages.popular}</span>}
+      <Heading class="name">{t.packages.tiers[p.id].name}</Heading>
+      <p class="for">{t.packages.tiers[p.id].for}</p>
+
+      <p class="price">
+        <span class="from">{t.packages.from}</span>
+        <span class="num">{formatUah(lang, p.price.low)}</span>
+      </p>
+
+      <dl class="specs">
+        <div>
+          <dt>{t.packages.inverter}</dt>
+          <dd class="num">
+            {p.inverterKW} {u.kw}
+          </dd>
+        </div>
+        <div>
+          <dt>{t.packages.battery}</dt>
+          <dd class="num">
+            {formatNumber(lang, p.batteryKWh, 2)} {u.kwh}
+          </dd>
+        </div>
+        <div>
+          <dt>{t.packages.solar}</dt>
+          <dd class="num">{p.panels > 0 ? `${p.panels} × 450 ${u.w}` : t.packages.noSolar}</dd>
+        </div>
+        <div>
+          <dt>{t.packages.autonomy}</dt>
+          <dd class="num">
+            ~{p.autonomyHours} {u.h}
+          </dd>
+        </div>
+      </dl>
+
+      <a
+        class:list={['btn', { 'btn--primary': p.popular }]}
+        href={`${href(lang, 'contact')}?package=${p.id}`}
+        aria-label={`${t.packages.choose}: ${t.packages.tiers[p.id].name}`}
+      >
+        {t.packages.choose}
+        <Icon name="arrow" size={18} />
+      </a>
+    </li>
+  ))}
+</ul>
+<p class="note">{t.packages.autonomyNote}</p>
+
+<style>
+  .packages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .pkg {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+    transition:
+      translate 0.3s var(--ease-out),
+      border-color 0.3s;
+  }
+
+  .pkg:hover {
+    translate: 0 -4px;
+    border-color: var(--line-strong);
+  }
+
+  .pkg--popular {
+    border-color: rgb(255 182 39 / 0.55);
+    background:
+      radial-gradient(120% 70% at 50% 0%, rgb(255 182 39 / 0.14), transparent 70%), var(--ink-850);
+    box-shadow: 0 30px 80px rgb(255 182 39 / 0.08);
+  }
+
+  .badge {
+    position: absolute;
+    inset-block-start: -0.8rem;
+    inset-inline-start: 1.5rem;
+    padding: 0.25rem 0.8rem;
+    border-radius: 999px;
+    background: var(--lamp);
+    color: var(--on-lamp);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .name {
+    font-size: var(--step-2);
+  }
+
+  .for {
+    color: var(--text-muted);
+    min-block-size: 3.2em;
+  }
+
+  .price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+  }
+
+  .from {
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .specs {
+    display: grid;
+    gap: 0.1rem;
+    margin-block-end: auto;
+  }
+
+  .specs div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.65rem;
+    border-block-end: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--text-muted);
+  }
+
+  dd {
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .note {
+    margin-block-start: 1rem;
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+</style>

@@ -1,0 +1,552 @@
+---
+import Icon from '../components/Icon.astro';
+import { dict, type Lang } from '../i18n';
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const f = t.contact;
+const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT as string | undefined;
+
+const clientStrings = {
+  lang,
+  units: t.units,
+  tiers: Object.fromEntries(Object.entries(t.packages.tiers).map(([k, v]) => [k, v.name])),
+  packages: t.packages.tiers,
+  inverter: t.calc.inverter,
+  battery: t.calc.battery,
+  autonomy: t.calc.autonomy,
+  sending: f.sending,
+  submit: f.submit,
+  successText: f.successText,
+  failure: f.failure,
+};
+---
+
+<Base
+  lang={lang}
+  page="contact"
+  title={t.meta.contactTitle}
+  description={t.meta.contactDescription}
+>
+  <section class="section contact">
+    <div class="container grid">
+      <div class="aside">
+        <span class="eyebrow">{f.eyebrow}</span>
+        <h1>{f.title}</h1>
+        <p class="lead">{f.lead}</p>
+
+        <div class="direct">
+          <h2>{f.direct}</h2>
+          <ul role="list">
+            <li>
+              <Icon name="phone" size={20} />
+              <a href="tel:+380000000000">+380 00 000 00 00</a>
+            </li>
+            <li>
+              <Icon name="telegram" size={20} />
+              <a href="https://t.me/">Telegram</a>
+            </li>
+            <li>
+              <Icon name="mail" size={20} />
+              <a href="mailto:hello@svitlo.example">hello@svitlo.example</a>
+            </li>
+            <li>
+              <Icon name="clock" size={20} />
+              <span>{f.hoursLabel}</span>
+            </li>
+            <li>
+              <Icon name="pin" size={20} />
+              <span>{f.address}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card form-card" data-contact data-strings={JSON.stringify(clientStrings)}>
+        <form
+          action={endpoint ?? '#'}
+          method="post"
+          novalidate
+          aria-labelledby="form-title"
+          data-endpoint={endpoint ?? ''}
+        >
+          <h2 id="form-title">{f.formTitle}</h2>
+
+          <div class="summary" tabindex="-1" hidden data-summary>
+            <h3>{f.summary}</h3>
+            <ul role="list" data-summary-list></ul>
+          </div>
+
+          <div class="attached" hidden data-attached>
+            <Icon name="bolt" size={18} />
+            <div>
+              <p>{f.attached}</p>
+              <p class="attached-specs num" data-attached-specs></p>
+            </div>
+            <button class="btn btn--small btn--ghost" type="button" data-attached-remove>
+              {f.attachedRemove}
+            </button>
+            <input type="hidden" name="config" value="" data-config />
+          </div>
+
+          <div class="field">
+            <label for="name">
+              {f.name}{' '}
+              <span class="req" aria-hidden="true">
+                *
+              </span>
+            </label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              minlength="2"
+              maxlength="80"
+              enterkeyhint="next"
+              data-error="name-error"
+            />
+            <p class="error" id="name-error">
+              {f.errors.name}
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="phone">
+              {f.phone}{' '}
+              <span class="req" aria-hidden="true">
+                *
+              </span>
+            </label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              autocomplete="tel"
+              inputmode="tel"
+              required
+              pattern="^\+?3?8?0[\s\-\(\)]*\d{2}[\s\-\(\)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}$"
+              aria-describedby="phone-hint"
+              enterkeyhint="next"
+              data-error="phone-error"
+            />
+            <p class="hint" id="phone-hint">
+              {f.phoneHint}
+            </p>
+            <p class="error" id="phone-error">
+              {f.errors.phone}
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="email">
+              {f.email} <span class="opt">({f.optional})</span>
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              maxlength="120"
+              enterkeyhint="next"
+              data-error="email-error"
+            />
+            <p class="error" id="email-error">
+              {f.errors.email}
+            </p>
+          </div>
+
+          <fieldset class="field segmented" data-error-group="object-error">
+            <legend>
+              {f.object}{' '}
+              <span class="req" aria-hidden="true">
+                *
+              </span>
+            </legend>
+            {(Object.keys(f.objects) as (keyof typeof f.objects)[]).map((key) => (
+              <label>
+                <input type="radio" name="object" value={key} required />
+                {f.objects[key]}
+              </label>
+            ))}
+            <p class="error" id="object-error">
+              {f.errors.object}
+            </p>
+          </fieldset>
+
+          <div class="field">
+            <label for="city">
+              {f.city}{' '}
+              <span class="req" aria-hidden="true">
+                *
+              </span>
+            </label>
+            <select
+              id="city"
+              name="city"
+              required
+              autocomplete="address-level2"
+              data-error="city-error"
+            >
+              <option value="">{f.cityPlaceholder}</option>
+              {f.cities.map((c) => (
+                <option value={c}>{c}</option>
+              ))}
+            </select>
+            <p class="error" id="city-error">
+              {f.errors.city}
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="message">
+              {f.message} <span class="opt">({f.optional})</span>
+            </label>
+            <textarea
+              id="message"
+              name="message"
+              rows="4"
+              maxlength="1500"
+              aria-describedby="message-hint"
+            ></textarea>
+            <p class="hint" id="message-hint">
+              {f.messageHint}
+            </p>
+          </div>
+
+          <!-- Honeypot: invisible to people and assistive tech, bots tend to fill it. -->
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" name="consent" required data-error="consent-error" />
+              <span>
+                {f.consent}{' '}
+                <span class="req" aria-hidden="true">
+                  *
+                </span>
+              </span>
+            </label>
+            <p class="error" id="consent-error">
+              {f.errors.consent}
+            </p>
+          </div>
+
+          <button class="btn btn--primary submit" type="submit" data-submit>
+            <span data-submit-label>{f.submit}</span>
+            <Icon name="arrow" size={18} />
+          </button>
+          <p class="failure" role="alert" hidden data-failure></p>
+        </form>
+
+        <div class="success" hidden tabindex="-1" data-success>
+          <span class="success-icon">
+            <Icon name="check" size={32} />
+          </span>
+          <h2>{f.successTitle}</h2>
+          <p data-success-text></p>
+          {!endpoint && <p class="demo">{f.demoNote}</p>}
+          <button class="btn" type="button" data-again>
+            {f.again}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: clamp(2rem, 1rem + 4vw, 5rem);
+    align-items: start;
+  }
+
+  .aside {
+    display: grid;
+    gap: 1.25rem;
+    position: sticky;
+    inset-block-start: calc(var(--header-h) + 2rem);
+  }
+
+  .aside h1 {
+    font-size: var(--step-4);
+  }
+
+  .lead {
+    color: var(--text-muted);
+    font-size: var(--step-1);
+  }
+
+  .direct {
+    margin-block-start: 1.5rem;
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .direct h2 {
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-block-end: 1rem;
+  }
+
+  .direct ul {
+    display: grid;
+    gap: 0.85rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .direct li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .direct li :global(svg) {
+    flex: none;
+    color: var(--lamp);
+  }
+
+  .form-card {
+    padding: clamp(1.5rem, 1rem + 2vw, 2.75rem);
+  }
+
+  form {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  form > h2 {
+    font-size: var(--step-2);
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+  }
+
+  .field > label {
+    font-weight: 600;
+  }
+
+  .req {
+    color: var(--lamp);
+  }
+
+  .opt {
+    font-weight: 400;
+    color: var(--text-dim);
+  }
+
+  input:not([type='radio'], [type='checkbox']),
+  select,
+  textarea {
+    inline-size: 100%;
+    min-block-size: 50px;
+    padding: 0.75rem 1rem;
+    border: 1px solid #5b6878; /* 3.4:1 against the card */
+    border-radius: var(--radius-s);
+    background: var(--ink-900);
+    font-size: max(1rem, 1em);
+    transition: border-color 0.2s;
+  }
+
+  textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3afbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.1rem;
+    padding-inline-end: 2.75rem;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--lamp);
+    outline-offset: 2px;
+    border-color: var(--lamp);
+  }
+
+  .hint {
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+
+  .error {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--step--1);
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .error::before {
+    content: '⚠';
+  }
+
+  /* Errors appear only after the person has finished with a field or tried to submit. */
+  .field[data-touched]:has(:invalid) .error {
+    display: flex;
+  }
+
+  .field[data-touched] :is(input, select, textarea):invalid {
+    border-color: var(--danger);
+    background-color: rgb(255 122 107 / 0.06);
+  }
+
+  .segmented .error {
+    flex-basis: 100%;
+  }
+
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .check input {
+    flex: none;
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    margin-block-start: 0.15rem;
+    accent-color: var(--lamp);
+  }
+
+  .hp {
+    position: absolute;
+    inset-inline-start: -10000px;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .submit {
+    justify-self: start;
+  }
+
+  .summary {
+    padding: 1rem 1.25rem;
+    border: 1px solid rgb(255 122 107 / 0.45);
+    border-radius: var(--radius-s);
+    background: rgb(255 122 107 / 0.08);
+  }
+
+  .summary h3 {
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
+    margin-block-end: 0.5rem;
+  }
+
+  .summary ul {
+    display: grid;
+    gap: 0.25rem;
+    padding-inline-start: 1.2rem;
+  }
+
+  .summary :global(a) {
+    color: var(--danger);
+  }
+
+  .attached {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid rgb(94 242 198 / 0.4);
+    border-radius: var(--radius-s);
+    background: rgb(94 242 198 / 0.07);
+    font-size: var(--step--1);
+  }
+
+  .attached > :global(svg) {
+    color: var(--volt);
+  }
+
+  .attached-specs {
+    color: var(--text-muted);
+  }
+
+  .failure {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .success {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding-block: 2rem;
+  }
+
+  .success:focus {
+    outline: none;
+  }
+
+  .success-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: 50%;
+    background: rgb(94 242 198 / 0.12);
+    color: var(--volt);
+    box-shadow: var(--glow-volt);
+  }
+
+  .success h2 {
+    font-size: var(--step-3);
+  }
+
+  .demo {
+    font-size: var(--step--1);
+    color: var(--text-dim);
+    max-width: 34rem;
+  }
+
+  @media (max-width: 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .aside {
+      position: static;
+    }
+  }
+</style>
+
+<script>
+  import { mountContactForm } from '../scripts/contact';
+
+  document.querySelectorAll<HTMLElement>('[data-contact]').forEach(mountContactForm);
+</script>

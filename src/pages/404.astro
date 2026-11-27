@@ -1,0 +1,66 @@
+---
+import Icon from '../components/Icon.astro';
+import { dict, href } from '../i18n';
+import Base from '../layouts/Base.astro';
+
+// One 404 for both languages: GitHub Pages serves a single 404.html.
+const t = dict('uk');
+const en = dict('en');
+---
+
+<Base lang="uk" page={null} title={t.meta.notFoundTitle} description={t.notFound.text} noindex>
+  <section class="section nf">
+    <div class="container inner">
+      <p class="code num" aria-hidden="true">
+        404
+      </p>
+      <h1>{t.notFound.title}</h1>
+      <p class="muted">{t.notFound.text}</p>
+      <div class="actions">
+        <a class="btn btn--primary" href={href('uk', 'calculator')}>
+          <Icon name="bolt" size={18} />
+          {t.nav.calculator}
+        </a>
+        <a class="btn btn--ghost" href={href('uk', 'home')}>
+          {t.notFound.home}
+        </a>
+      </div>
+      <p class="en" lang="en">
+        {en.notFound.text} <a href={href('en', 'home')}>{en.notFound.home}</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .inner {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    text-align: center;
+    max-width: 40rem;
+  }
+
+  .code {
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 3rem + 10vw, 10rem);
+    font-weight: 800;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 2px rgb(255 182 39 / 0.6);
+    text-shadow: 0 0 80px rgb(255 182 39 / 0.25);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .en {
+    margin-block-start: 1rem;
+    font-size: var(--step--1);
+    color: var(--text-dim);
+  }
+</style>

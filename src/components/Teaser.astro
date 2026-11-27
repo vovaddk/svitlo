@@ -1,0 +1,229 @@
+---
+import { dict, href, type Lang } from '../i18n';
+import { PRESETS } from '../lib/appliances';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = dict(lang);
+const choices = PRESETS.filter((p) => p.id !== 'flatComfort');
+const tierNames = Object.fromEntries(
+  Object.entries(t.packages.tiers).map(([id, tier]) => [id, tier.name]),
+);
+---
+
+<section class="section" aria-labelledby="teaser-title">
+  <div class="container teaser">
+    <div class="copy reveal">
+      <span class="eyebrow">{t.teaser.eyebrow}</span>
+      <h2 id="teaser-title">{t.teaser.title}</h2>
+      <p class="muted">{t.teaser.text}</p>
+    </div>
+
+    <form
+      class="card panel reveal"
+      data-teaser
+      data-lang={lang}
+      data-calc={href(lang, 'calculator')}
+      data-tiers={JSON.stringify(tierNames)}
+      data-units={JSON.stringify(t.units)}
+      data-from={t.packages.from}
+      aria-labelledby="teaser-title"
+    >
+      <fieldset class="segmented">
+        <legend>{t.teaser.object}</legend>
+        {choices.map((p, i) => (
+          <label>
+            <input type="radio" name="preset" value={p.id} checked={i === 0} />
+            {t.presets[p.id]}
+          </label>
+        ))}
+      </fieldset>
+
+      <div class="slider">
+        <label for="teaser-hours">{t.teaser.hours}</label>
+        <output for="teaser-hours" class="num" data-hours-out>
+          4 {t.units.h}
+        </output>
+        <input id="teaser-hours" name="hours" type="range" min="1" max="12" step="1" value="4" />
+      </div>
+
+      <div class="result" aria-live="polite">
+        <p class="label">{t.teaser.result}</p>
+        <p class="tier" data-tier>
+          —
+        </p>
+        <dl>
+          <div>
+            <dt>{t.calc.inverter}</dt>
+            <dd class="num" data-inverter>
+              —
+            </dd>
+          </div>
+          <div>
+            <dt>{t.calc.battery}</dt>
+            <dd class="num" data-battery>
+              —
+            </dd>
+          </div>
+          <div>
+            <dt>{t.calc.price}</dt>
+            <dd class="num" data-price>
+              —
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <a class="btn btn--primary" href={href(lang, 'calculator')} data-open>
+        {t.teaser.open}
+        <Icon name="arrow" size={18} />
+      </a>
+    </form>
+  </div>
+</section>
+
+<style>
+  .teaser {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: clamp(2rem, 1rem + 4vw, 5rem);
+    align-items: center;
+  }
+
+  .copy {
+    display: grid;
+    gap: 1.2rem;
+  }
+
+  .copy p {
+    font-size: var(--step-1);
+  }
+
+  .panel {
+    display: grid;
+    gap: 1.75rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  }
+
+  .slider {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  .slider label {
+    font-weight: 600;
+  }
+
+  .slider output {
+    font-family: var(--font-display);
+    color: var(--lamp);
+  }
+
+  .slider input {
+    grid-column: 1 / -1;
+  }
+
+  .result {
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--radius-m);
+    background: var(--ink-900);
+    border: 1px solid var(--line);
+  }
+
+  .label {
+    font-size: var(--step--1);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .tier {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    color: var(--lamp);
+    margin-block: 0.2rem 0.8rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  dt {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  dd {
+    font-weight: 700;
+    font-size: var(--step-1);
+  }
+
+  @media (max-width: 900px) {
+    .teaser {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    dl {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { PRESETS } from '../lib/appliances';
+  import { encodeConfig, size } from '../lib/sizing';
+  import { formatNumber, type FormatLang as Lang } from '../i18n/format';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-teaser]')) {
+    const lang = form.dataset.lang as Lang;
+    const tiers = JSON.parse(form.dataset.tiers ?? '{}') as Record<string, string>;
+    const units = JSON.parse(form.dataset.units ?? '{}') as Record<string, string>;
+    const slider = form.querySelector<HTMLInputElement>('input[type=range]')!;
+    const out = form.querySelector<HTMLOutputElement>('[data-hours-out]')!;
+    const set = (sel: string, text: string) => {
+      form.querySelector(sel)!.textContent = text;
+    };
+
+    const update = () => {
+      const presetId = new FormData(form).get('preset');
+      const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0]!;
+      const hours = Number(slider.value);
+      const input = {
+        quantities: preset.quantities,
+        outageHours: hours,
+        outagesPerDay: Math.min(2, Math.floor(24 / hours)),
+        solar: false,
+        season: 'winter' as const,
+      };
+      const r = size(input);
+
+      slider.style.setProperty('--attr-min', slider.min);
+      slider.style.setProperty('--attr-max', slider.max);
+      slider.style.setProperty('--control-value', slider.value);
+      const hoursText = `${hours} ${units.h}`;
+      out.textContent = hoursText;
+      slider.setAttribute('aria-valuetext', hoursText);
+
+      set('[data-tier]', tiers[r.tier] ?? '—');
+      set('[data-inverter]', `${r.inverterKW} ${units.kw}`);
+      set('[data-battery]', `${formatNumber(lang, r.batteryKWh, 2)} ${units.kwh}`);
+      set('[data-price]', `${form.dataset.from} ${formatNumber(lang, r.price.low)} ${units.uah}`);
+      form.querySelector<HTMLAnchorElement>('[data-open]')!.href =
+        `${form.dataset.calc}?${encodeConfig(input)}`;
+    };
+
+    form.addEventListener('input', update);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    update();
+  }
+</script>
