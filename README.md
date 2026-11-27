@@ -1,5 +1,7 @@
 # Svitlo
 
+[![CI](https://github.com/vovaddk/svitlo/actions/workflows/ci.yml/badge.svg)](https://github.com/vovaddk/svitlo/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A bilingual (Ukrainian / English) site for a home backup-power installer, built around a working sizing calculator. You pick the appliances that must keep running and your outage schedule. The calculator then sizes a hybrid inverter, LiFePO4 battery modules and optional solar panels, estimates the turnkey price and compares it with running a petrol generator.
 
 ![Svitlo home page](docs/preview.png)
